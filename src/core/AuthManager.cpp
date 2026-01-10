@@ -1,16 +1,22 @@
 ﻿#include "../../include/core/AuthManager.h"
 #include "../../include/gui/UIManager.h"
+#include <algorithm>
+#include <unordered_set>
+#include <vector>
 
 AuthManager::AuthManager(UserManager& userManager)
     : userManager_(userManager) {
 }
+
 
 bool AuthManager::registerNewUser() {
     UIManager::showRegistrationHeader();
 
     std::string username = getValidUsername();
     std::string fullName = getValidFullName();
-    std::string password = getValidPassword();
+
+    // Используем проверку сложности пароля при регистрации
+    std::string password = getValidPassword(true); // true - требовать сложный пароль
 
     if (!confirmPassword(password)) {
         UIManager::showErrorMessage("Регистрация отменена: пароли не совпадают!");
@@ -42,7 +48,9 @@ bool AuthManager::loginUser(std::shared_ptr<User>& loggedInUser) {
     std::string username = UIManager::getInputLine("Введите имя пользователя: ");
     std::string password = UIManager::getInputLine("Введите пароль: ");
 
-    if (username.empty() || password.empty()) {
+    std::vector<std::string> fields = { username, password };
+    if (std::any_of(fields.begin(), fields.end(),
+        [](const std::string& s) { return s.empty(); })) {
         UIManager::showErrorMessage("Все поля должны быть заполнены!");
         return false;
     }
@@ -84,7 +92,10 @@ std::string AuthManager::getValidFullName() {
     while (true) {
         std::string fullName = UIManager::getInputLine("Введите полное имя (не может быть пустым): ");
 
-        if (fullName.empty()) {
+        // Используем алгоритм STL для проверки пустоты
+        if (std::all_of(fullName.begin(), fullName.end(), [](char c) {
+            return std::isspace(static_cast<unsigned char>(c));
+            }) || fullName.empty()) {
             UIManager::showErrorMessage("Полное имя не может быть пустым!");
         }
         else {
@@ -93,18 +104,33 @@ std::string AuthManager::getValidFullName() {
     }
 }
 
-std::string AuthManager::getValidPassword() {
-    while (true) {
-        std::string password = UIManager::getInputLine("Введите пароль (минимум 6 символов): ");
 
-        if (!isValidPassword(password)) {
-            UIManager::showErrorMessage("Пароль слишком короткий! Минимум 6 символов.");
+std::string AuthManager::getValidPassword(bool requireStrongPassword) {
+    while (true) {
+        std::string password = UIManager::getInputLine(
+            requireStrongPassword ?
+            "Введите пароль (минимум 8 символов): " :
+            "Введите пароль (минимум 6 символов): "
+        );
+
+        if (!isValidPassword(password, requireStrongPassword)) {
+            if (requireStrongPassword) {
+                UIManager::showErrorMessage("Пароль слишком короткий! Минимум 8 символов.");
+            }
+            else {
+                UIManager::showErrorMessage("Пароль слишком короткий! Минимум 6 символов.");
+            }
+        }
+        else if (requireStrongPassword && !isStrongPassword(password)) {
+            UIManager::showErrorMessage("Пароль слишком слабый! Требования:\n" +
+                getPasswordRequirements());
         }
         else {
             return password;
         }
     }
 }
+
 
 bool AuthManager::confirmPassword(const std::string& password) {
     std::string passwordConfirm = UIManager::getInputLine("Подтвердите пароль: ");
