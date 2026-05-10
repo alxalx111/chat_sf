@@ -2,10 +2,12 @@
 
 #include <memory>
 #include <string>
-#include "chat.h"
+#include "IChatManager.h" 
 
-class ChatServerFactory {
+class ChatServerFactory
+{
 public:
-    static std::unique_ptr<ChatManager> createChatServer(const std::string& serverType,
-        const std::string& connectionString);
+    static std::unique_ptr<IChatManager> createChatServer( // ← ИЗМЕНИТЬ ТИП
+        const std::string &serverType,
+        const std::string &connectionString);
 };

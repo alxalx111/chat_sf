@@ -1,21 +1,47 @@
-﻿#include "../../include/core/ChatService.h"
+#include "../../include/core/ChatService.h"
+#include "../../include/core/UDPChatManager.h"
 
-ChatService::ChatService(std::shared_ptr<User> user, UserManager& userManager,
-    const std::string& serverType, const std::string& connectionString)
-    : user(user), userManager(userManager), inChat(false) {
-
+ChatService::ChatService(std::shared_ptr<User> user, UserManager &userManager,
+                         const std::string &serverType, const std::string &connectionString)
+    : user(user), userManager(userManager), inChat(false)
+{
     chatManager = ChatServerFactory::createChatServer(serverType, connectionString);
+
+    // Если это UDP менеджер - устанавливаем ID пользователя
+    auto *udpMgr = dynamic_cast<UDPChatManager *>(chatManager.get());
+    if (udpMgr)
+    {
+        udpMgr->setUserId(user->getId());
+        std::cout << "\n[CHAT] UDP mode activated" << std::endl;
+        std::cout << "[CHAT] User ID: " << user->getId() << std::endl;
+        std::cout << "[CHAT] Username: " << user->getUsername() << std::endl;
+    }
+    else
+    {
+        std::cout << "\n[CHAT] File mode activated" << std::endl;
+    }
 }
 
-void ChatService::start() {
+void ChatService::start()
+{
     inChat = true;
     UIManager::showWelcomeMessage(user->getFullName());
 
-    while (inChat) {
+    // Регистрируемся на сервере и получаем непрочитанные сообщения
+    std::cout << "[CHAT] Checking for pending messages..." << std::endl;
+    auto pending = chatManager->getUnreadMessages(user->getId());
+    if (!pending.empty())
+    {
+        std::cout << "\n[!] You have " << pending.size() << " pending message(s)!" << std::endl;
+    }
+
+    while (inChat)
+    {
         UIManager::showChatInterface();
         int choice = UIManager::getSafeIntInput("");
 
-        switch (choice) {
+        switch (choice)
+        {
         case 1:
             sendMessageToUser();
             break;
@@ -32,126 +58,165 @@ void ChatService::start() {
             UIManager::displayUsersList(userManager, user->getId());
             break;
         case 6:
-            UIManager::showInfoMessage("Выход из чата...");
+            UIManager::showInfoMessage("Exiting chat...");
             inChat = false;
             break;
         default:
-            UIManager::showErrorMessage("Неверный выбор! Выберите от 1 до 6.");
+            UIManager::showErrorMessage("Invalid choice! Choose from 1 to 6.");
         }
     }
 }
 
-void ChatService::stop() {
+void ChatService::stop()
+{
     inChat = false;
 }
 
-void ChatService::sendMessageToUser() {
+void ChatService::sendMessageToUser()
+{
     UIManager::displayUsersList(userManager, user->getId());
 
-    int toUserId = UIManager::getSafeIntInput("\nВведите ID пользователя, которому хотите отправить сообщение: ");
+    int toUserId = UIManager::getSafeIntInput("\nEnter the ID of the user to send message to: ");
 
     auto toUser = userManager.getUserById(toUserId);
-    if (!toUser || toUser->getId() == user->getId()) {
-        UIManager::showErrorMessage("пользователь с таким ID не найден!");
+    if (!toUser || toUser->getId() == user->getId())
+    {
+        UIManager::showErrorMessage("User with this ID not found!");
         return;
     }
 
-    std::string message = UIManager::getInputLine("Сообщение для " + toUser->getFullName() + ": ");
+    std::string message = UIManager::getInputLine("Message to " + toUser->getFullName() + ": ");
 
-    if (message.empty()) {
-        UIManager::showErrorMessage("сообщение не может быть пустым!");
+    if (message.empty())
+    {
+        UIManager::showErrorMessage("Message cannot be empty!");
         return;
     }
 
-    if (chatManager->sendMessage(user->getId(), toUserId, message)) {
-        UIManager::showSuccessMessage("Сообщение отправлено!");
+    std::cout << "[CHAT] Sending message from " << user->getId() << " to " << toUserId << std::endl;
+
+    if (chatManager->sendMessage(user->getId(), toUserId, message))
+    {
+        UIManager::showSuccessMessage("Message sent!");
     }
-    else {
-        UIManager::showErrorMessage("отправки сообщения!");
+    else
+    {
+        UIManager::showErrorMessage("Message sending failed!");
     }
 }
 
-void ChatService::sendMessageToAllUsers() {
-    std::string message = UIManager::getInputLine("Сообщение для всех пользователей: ");
+void ChatService::sendMessageToAllUsers()
+{
+    std::string message = UIManager::getInputLine("Message to all users: ");
 
-    if (message.empty()) {
-        UIManager::showErrorMessage("сообщение не может быть пустым!");
+    if (message.empty())
+    {
+        UIManager::showErrorMessage("Message cannot be empty!");
         return;
     }
 
-    // Получаем список всех ID пользователей
     auto allUsers = userManager.getAllUsers();
     std::vector<int> userIds;
-    for (const auto& userPtr : allUsers) {
-        if (userPtr->getId() != user->getId()) { // Исключаем текущего пользователя
+    for (const auto &userPtr : allUsers)
+    {
+        if (userPtr->getId() != user->getId())
+        {
             userIds.push_back(userPtr->getId());
         }
     }
 
-    if (userIds.empty()) {
-        UIManager::showInfoMessage("Нет других пользователей для отправки сообщения.");
+    if (userIds.empty())
+    {
+        UIManager::showInfoMessage("No other users to send message to.");
         return;
     }
 
-    if (chatManager->broadcastMessage(user->getId(), message, userIds)) {
-        UIManager::showSuccessMessage("Сообщение отправлено всем пользователям!");
+    std::cout << "[CHAT] Broadcasting from " << user->getId() << " to " << userIds.size() << " users" << std::endl;
+
+    if (chatManager->broadcastMessage(user->getId(), message, userIds))
+    {
+        UIManager::showSuccessMessage("Message sent to all users!");
     }
-    else {
-        UIManager::showErrorMessage("отправки сообщения всем пользователям!");
+    else
+    {
+        UIManager::showErrorMessage("Failed to send message to all users!");
     }
 }
 
-void ChatService::readUnreadMessages() {
+void ChatService::readUnreadMessages()
+{
+    std::cout << "[CHAT] Reading unread messages for user " << user->getId() << std::endl;
+
     auto unreadMessages = chatManager->getUnreadMessages(user->getId());
 
-    if (unreadMessages.empty()) {
-        UIManager::showInfoMessage("Нет непрочитанных сообщений.");
+    if (unreadMessages.empty())
+    {
+        UIManager::showInfoMessage("No unread messages.");
         return;
     }
 
-    UIManager::showSectionHeader("НЕПРОЧИТАННЫЕ СООБЩЕНИЯ");
-    for (const auto& msg : unreadMessages) {
+    UIManager::showSectionHeader("UNREAD MESSAGES");
+    for (const auto &msg : unreadMessages)
+    {
         auto fromUser = userManager.getUserById(msg.fromUserId);
-        std::string fromName = fromUser ? fromUser->getFullName() : "Неизвестный";
+        std::string fromName = fromUser ? fromUser->getFullName() : "Unknown (ID: " + std::to_string(msg.fromUserId) + ")";
 
-        std::cout << "[" << msg.timestamp << "] От " << fromName << ": " << msg.content << "\n";
+        std::cout << "[" << msg.timestamp << "] From " << fromName << ": " << msg.content << "\n";
 
-        // Помечаем как прочитанное
+        // Mark as read
         chatManager->markAsRead(user->getId(), msg.id);
 
-        // Предлагаем ответить
-        if (UIManager::getConfirmation("Ответить? (y/n): ")) {
-            std::string response = UIManager::getInputLine("Ваш ответ: ");
+        // Offer to reply
+        if (UIManager::getConfirmation("Reply? (y/n): "))
+        {
+            std::string response = UIManager::getInputLine("Your reply: ");
 
-            if (!response.empty()) {
-                chatManager->sendMessage(user->getId(), msg.fromUserId, response);
-                UIManager::showSuccessMessage("Ответ отправлен!");
+            if (!response.empty())
+            {
+                if (chatManager->sendMessage(user->getId(), msg.fromUserId, response))
+                {
+                    UIManager::showSuccessMessage("Reply sent!");
+                }
+                else
+                {
+                    UIManager::showErrorMessage("Failed to send reply!");
+                }
             }
         }
         std::cout << "---\n";
     }
 }
 
-void ChatService::showConversationHistory() {
+void ChatService::showConversationHistory()
+{
     UIManager::displayUsersList(userManager, user->getId());
 
-    int otherUserId = UIManager::getSafeIntInput("\nВведите ID пользователя для просмотра истории: ");
+    int otherUserId = UIManager::getSafeIntInput("\nEnter user ID to view conversation history: ");
 
     auto otherUser = userManager.getUserById(otherUserId);
-    if (!otherUser || otherUser->getId() == user->getId()) {
-        UIManager::showErrorMessage("пользователь с таким ID не найден!");
+    if (!otherUser || otherUser->getId() == user->getId())
+    {
+        UIManager::showErrorMessage("User with this ID not found!");
         return;
     }
 
     chatManager->displayConversation(user->getId(), otherUserId);
 
-    // Предлагаем отправить сообщение после просмотра истории
-    if (UIManager::getConfirmation("\nОтправить сообщение? (y/n): ")) {
-        std::string message = UIManager::getInputLine("Сообщение для " + otherUser->getFullName() + ": ");
+    // Offer to send a message after viewing history
+    if (UIManager::getConfirmation("\nSend a message? (y/n): "))
+    {
+        std::string message = UIManager::getInputLine("Message to " + otherUser->getFullName() + ": ");
 
-        if (!message.empty()) {
-            chatManager->sendMessage(user->getId(), otherUserId, message);
-            UIManager::showSuccessMessage("Сообщение отправлено!");
+        if (!message.empty())
+        {
+            if (chatManager->sendMessage(user->getId(), otherUserId, message))
+            {
+                UIManager::showSuccessMessage("Message sent!");
+            }
+            else
+            {
+                UIManager::showErrorMessage("Failed to send message!");
+            }
         }
     }
 }

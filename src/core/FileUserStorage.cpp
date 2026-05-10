@@ -1,4 +1,4 @@
-﻿#include "../../include/core/FileUserStorage.h"
+#include "../../include/core/FileUserStorage.h"
 #include <iostream>
 
 FileUserStorage::FileUserStorage(const std::string& filename) : filename(filename) {}
@@ -6,16 +6,16 @@ FileUserStorage::FileUserStorage(const std::string& filename) : filename(filenam
 bool FileUserStorage::loadUsers(std::vector<std::shared_ptr<User>>& users, int& nextId) {
     std::ifstream file(filename);
     if (!file.is_open()) {
-        std::cout << "Файл '" << filename << "' не найден. Будет создан новый." << std::endl;
+        std::cout << "File '" << filename << "' not found. A new one will be created." << std::endl;
         return false;
     }
 
     users.clear();
 
-    // Читаем nextId
+    // Read nextId
     std::string line;
     if (!std::getline(file, line)) {
-        std::cout << "Ошибка: файл пустой или поврежден" << std::endl;
+        std::cout << "Error: file is empty or corrupted" << std::endl;
         file.close();
         return false;
     }
@@ -24,12 +24,12 @@ bool FileUserStorage::loadUsers(std::vector<std::shared_ptr<User>>& users, int& 
         nextId = std::stoi(line);
     }
     catch (const std::exception& e) {
-        std::cout << "Ошибка чтения nextId: " << e.what() << std::endl;
+        std::cout << "Error reading nextId: " << e.what() << std::endl;
         file.close();
         return false;
     }
 
-    // Читаем пользователей
+    // Read users
     int userCount = 0;
     while (std::getline(file, line)) {
         if (line.empty()) continue;
@@ -40,26 +40,26 @@ bool FileUserStorage::loadUsers(std::vector<std::shared_ptr<User>>& users, int& 
             userCount++;
         }
         else {
-            std::cout << "Ошибка десериализации пользователя: " << line << std::endl;
+            std::cout << "Error deserializing user: " << line << std::endl;
         }
     }
 
     file.close();
-    std::cout << "Загружено пользователей из файла: " << userCount << std::endl;
+    std::cout << "Loaded users from file: " << userCount << std::endl;
     return true;
 }
 
 bool FileUserStorage::saveUsers(const std::vector<std::shared_ptr<User>>& users, int nextId) {
     std::ofstream file(filename);
     if (!file.is_open()) {
-        std::cout << "ОШИБКА: Не удалось открыть файл '" << filename << "' для записи" << std::endl;
+        std::cout << "ERROR: Failed to open file '" << filename << "' for writing" << std::endl;
         return false;
     }
 
-    // Сохраняем nextId первой строкой
+    // Save nextId as first line
     file << nextId << std::endl;
 
-    // Сохраняем каждого пользователя
+    // Save each user
     for (const auto& user : users) {
         file << user->serialize() << std::endl;
     }
@@ -67,11 +67,11 @@ bool FileUserStorage::saveUsers(const std::vector<std::shared_ptr<User>>& users,
     file.close();
 
     if (file.fail()) {
-        std::cout << "Ошибка при сохранении файла '" << filename << "'" << std::endl;
+        std::cout << "Error saving file '" << filename << "'" << std::endl;
         return false;
     }
 
-    std::cout << "Сохранено пользователей в файл: " << users.size() << std::endl;
+    std::cout << "Saved users to file: " << users.size() << std::endl;
     return true;
 }
 

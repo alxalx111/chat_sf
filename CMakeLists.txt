@@ -14,13 +14,22 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # Настройки компилятора
 if(MSVC)
     add_compile_options(/W3)
+    add_compile_options(/utf-8)  # Добавляем поддержку UTF-8
+    add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
 else()
     add_compile_options(-Wall -Wextra -pedantic)
 endif()
 
 # Автоматический поиск исходных файлов
 file(GLOB_RECURSE SOURCES "src/*.cpp")
-file(GLOB_RECURSE HEADERS "include/*.h")
+file(GLOB_RECURSE HEADERS "include/*.hpp" "include/*.h")
+
+# Добавляем UDPChatManager если не попал в GLOB
+list(APPEND SOURCES src/core/UDPChatManager.cpp)
+
+# Добавляем заголовочные файлы
+list(APPEND HEADERS include/core/Message.h)
+list(APPEND HEADERS include/core/UDPChatManager.h)
 
 # Проверка файлов
 if(NOT SOURCES)
@@ -31,7 +40,12 @@ endif()
 add_executable(${PROJECT_NAME} ${SOURCES} ${HEADERS})
 
 # Пути включения
-target_include_directories(${PROJECT_NAME} PRIVATE include src)
+target_include_directories(${PROJECT_NAME} PRIVATE include)
+
+# Подключение библиотеки Winsock для Windows
+if(WIN32)
+    target_link_libraries(${PROJECT_NAME} ws2_32)
+endif()
 
 #================================================================================
 # УНИВЕРСАЛЬНЫЕ НАСТРОЙКИ ПУТЕЙ - для всех платформ
@@ -64,8 +78,22 @@ endif()
 # Создаем папку data в исходном коде если её нет
 if(NOT EXISTS ${CMAKE_SOURCE_DIR}/data)
     file(MAKE_DIRECTORY ${CMAKE_SOURCE_DIR}/data)
+    file(MAKE_DIRECTORY ${CMAKE_SOURCE_DIR}/data/configs)
     file(MAKE_DIRECTORY ${CMAKE_SOURCE_DIR}/data/databases)
     file(MAKE_DIRECTORY ${CMAKE_SOURCE_DIR}/data/messages)
+endif()
+
+# Создаем конфигурационный файл по умолчанию, если его нет
+if(NOT EXISTS ${CMAKE_SOURCE_DIR}/data/configs/chat.cfg)
+    file(WRITE ${CMAKE_SOURCE_DIR}/data/configs/chat.cfg 
+        "# Storage settings\n"
+        "storage_type=file\n"
+        "connection_string=databases/users.dat\n"
+        "\n"
+        "# Chat server settings\n"
+        "chat_server_type=file\n"
+        "chat_server_connection_string=messages\n"
+    )
 endif()
 
 #================================================================================

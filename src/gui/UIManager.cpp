@@ -1,4 +1,4 @@
-﻿#include "../../include/gui/UIManager.h"
+#include "../../include/gui/UIManager.h"
 
 int UIManager::getSafeIntInput(const std::string& prompt) {
     if (!prompt.empty()) {
@@ -13,7 +13,7 @@ int UIManager::getSafeIntInput(const std::string& prompt) {
         else {
             std::cin.clear();
             clearInputBuffer();
-            std::cout << "Ошибка: пожалуйста, введите число: ";
+            std::cout << "Error: please enter a number: ";
         }
     }
     clearInputBuffer();
@@ -22,35 +22,35 @@ int UIManager::getSafeIntInput(const std::string& prompt) {
 
 void UIManager::showWelcomeMessage(const std::string& fullName) {
     std::cout << "\n========================================\n";
-    std::cout << "   " << fullName << "! Добро пожаловать в чат!\n";
+    std::cout << "   Welcome to the chat, " << fullName << "!\n";
     std::cout << "========================================\n\n";
 }
 
 void UIManager::showChatInterface() {
-    std::cout << "\n=== ЧАТ-ИНТЕРФЕЙС ===\n";
-    std::cout << "1. Отправить сообщение пользователю\n";
-    std::cout << "2. Отправить сообщение всем пользователям\n"; // Новый пункт
-    std::cout << "3. Прочитать непрочитанные сообщения\n";
-    std::cout << "4. История переписки с пользователем\n";
-    std::cout << "5. Список пользователей\n";
-    std::cout << "6. Выйти\n";
-    std::cout << "Выберите действие: ";
+    std::cout << "\n=== CHAT INTERFACE ===\n";
+    std::cout << "1. Send message to user\n";
+    std::cout << "2. Send message to all users\n";
+    std::cout << "3. Read unread messages\n";
+    std::cout << "4. Conversation history with user\n";
+    std::cout << "5. User list\n";
+    std::cout << "6. Exit\n";
+    std::cout << "Select action: ";
 }
 
 void UIManager::showMainMenu() {
-    std::cout << "\n=== ГЛАВНОЕ МЕНЮ ЧАТА ===\n";
-    std::cout << "1. Войти в систему\n";
-    std::cout << "2. Зарегистрироваться\n";
-    std::cout << "3. Выйти из программы\n";
-    std::cout << "Выберите действие: ";
+    std::cout << "\n=== MAIN MENU ===\n";
+    std::cout << "1. Log in\n";
+    std::cout << "2. Register\n";
+    std::cout << "3. Exit program\n";
+    std::cout << "Select action: ";
 }
 
 void UIManager::showRegistrationHeader() {
-    std::cout << "\n=== РЕГИСТРАЦИЯ НОВОГО ПОЛЬЗОВАТЕЛЯ ===\n";
+    std::cout << "\n=== NEW USER REGISTRATION ===\n";
 }
 
 void UIManager::showLoginHeader() {
-    std::cout << "\n=== АВТОРИЗАЦИЯ ===\n";
+    std::cout << "\n=== AUTHORIZATION ===\n";
 }
 
 void UIManager::showSectionHeader(const std::string& title) {
@@ -60,7 +60,7 @@ void UIManager::showSectionHeader(const std::string& title) {
 void UIManager::displayUsersList(const UserManager& userManager, int currentUserId) {
     auto allUsers = userManager.getAllUsers();
 
-    showSectionHeader("СПИСОК ПОЛЬЗОВАТЕЛЕЙ");
+    showSectionHeader("USER LIST");
     for (const auto& user : allUsers) {
         if (user->getId() != currentUserId) {
             std::cout << "ID: " << user->getId() << " | " << user->getUsername();
@@ -75,22 +75,22 @@ void UIManager::displayUsersList(const UserManager& userManager, int currentUser
 
 void UIManager::showConfigInfo(const std::string& storageType,
     const std::string& connectionString) {
-    std::cout << "=== КОНФИГУРАЦИЯ ХРАНИЛИЩА ===\n";
-    std::cout << "Тип хранилища: " << storageType << "\n";
-    std::cout << "Строка подключения: " << connectionString << "\n";
+    std::cout << "=== STORAGE CONFIGURATION ===\n";
+    std::cout << "Storage type: " << storageType << "\n";
+    std::cout << "Connection string: " << connectionString << "\n";
     std::cout << "========================================\n\n";
 }
 
 void UIManager::showChatServerInfo(const std::string& serverType, const std::string& connectionString) {
-    std::cout << "=== КОНФИГУРАЦИЯ ЧАТ-СЕРВЕРА ===\n";
-    std::cout << "Тип сервера: " << serverType << "\n";
-    std::cout << "Строка подключения: " << connectionString << "\n";
+    std::cout << "=== CHAT SERVER CONFIGURATION ===\n";
+    std::cout << "Server type: " << serverType << "\n";
+    std::cout << "Connection string: " << connectionString << "\n";
 
     if (serverType == "file") {
-        std::cout << "Описание: Локальное файловое хранилище сообщений\n";
+        std::cout << "Description: Local file message storage\n";
     }
     else if (serverType == "network") {
-        std::cout << "Описание: Сетевой чат-сервер\n";
+        std::cout << "Description: Network chat server\n";
     }
 
     std::cout << "========================================\n\n";
@@ -111,7 +111,7 @@ bool UIManager::getConfirmation(const std::string& prompt) {
 }
 
 void UIManager::showErrorMessage(const std::string& message) {
-    std::cout << "Ошибка: " << message << "\n";
+    std::cout << "Error: " << message << "\n";
 }
 
 void UIManager::showSuccessMessage(const std::string& message) {
@@ -123,22 +123,22 @@ void UIManager::showInfoMessage(const std::string& message) {
 }
 
 void UIManager::showWarningMessage(const std::string& message) {
-    std::cout << "Предупреждение: " << message << "\n";
+    std::cout << "Warning: " << message << "\n";
 }
 
 void UIManager::showUsage(const std::string& programName) {
-    std::cout << "Использование: " << programName << " [конфигурационный_файл]\n";
-    std::cout << "  конфигурационный_файл - необязательный параметр, файл конфигурации\n";
-    std::cout << "                         по умолчанию: chat.cfg\n";
-    std::cout << "\nПараметры конфигурационного файла:\n";
-    std::cout << "  storage_type              - тип хранилища: file или db\n";
-    std::cout << "  connection_string         - строка подключения\n";
-    std::cout << "                              для file: путь к файлу users.dat\n";
-    std::cout << "                              для db: postgresql://user:password@host:port/database\n";
-    std::cout << "  chat_server_type          - тип чат-сервера: file или network\n";
-    std::cout << "  chat_server_connection_string - строка подключения чат-сервера\n";
-    std::cout << "                              для file: путь к директории сообщений\n";
-    std::cout << "                              для network: ip:port (например, 192.168.1.100:8080)\n";
+    std::cout << "Usage: " << programName << " [config_file]\n";
+    std::cout << "  config_file - optional parameter, configuration file\n";
+    std::cout << "                default: chat.cfg\n";
+    std::cout << "\nConfiguration file parameters:\n";
+    std::cout << "  storage_type              - storage type: file or db\n";
+    std::cout << "  connection_string         - connection string\n";
+    std::cout << "                              for file: path to users.dat\n";
+    std::cout << "                              for db: postgresql://user:password@host:port/database\n";
+    std::cout << "  chat_server_type          - chat server type: file or network\n";
+    std::cout << "  chat_server_connection_string - chat server connection string\n";
+    std::cout << "                              for file: path to messages directory\n";
+    std::cout << "                              for network: ip:port (e.g., 192.168.1.100:8080)\n";
 }
 
 void UIManager::clearInputBuffer() {

@@ -1,4 +1,4 @@
-﻿#include "../../include/core/AuthManager.h"
+#include "../../include/core/AuthManager.h"
 #include "../../include/gui/UIManager.h"
 
 AuthManager::AuthManager(UserManager& userManager)
@@ -13,25 +13,25 @@ bool AuthManager::registerNewUser() {
     std::string password = getValidPassword();
 
     if (!confirmPassword(password)) {
-        UIManager::showErrorMessage("Регистрация отменена: пароли не совпадают!");
+        UIManager::showErrorMessage("Registration cancelled: passwords do not match!");
         return false;
     }
 
-    // Регистрируем нового пользователя
+    // Register new user
     if (userManager_.addUser(username, fullName, simpleHash(password))) {
-        UIManager::showSuccessMessage("Пользователь успешно зарегистрирован!");
+        UIManager::showSuccessMessage("User successfully registered!");
 
-        // Сохраняем всех пользователей через UserManager
+        // Save all users via UserManager
         if (userManager_.saveUsers()) {
-            UIManager::showSuccessMessage("Данные сохранены");
+            UIManager::showSuccessMessage("Data saved");
         }
         else {
-            UIManager::showErrorMessage("сохранения данных!");
+            UIManager::showErrorMessage("Data saving failed!");
         }
         return true;
     }
     else {
-        UIManager::showErrorMessage("регистрации пользователя!");
+        UIManager::showErrorMessage("User registration failed!");
         return false;
     }
 }
@@ -39,40 +39,40 @@ bool AuthManager::registerNewUser() {
 bool AuthManager::loginUser(std::shared_ptr<User>& loggedInUser) {
     UIManager::showLoginHeader();
 
-    std::string username = UIManager::getInputLine("Введите имя пользователя: ");
-    std::string password = UIManager::getInputLine("Введите пароль: ");
+    std::string username = UIManager::getInputLine("Enter username: ");
+    std::string password = UIManager::getInputLine("Enter password: ");
 
     if (username.empty() || password.empty()) {
-        UIManager::showErrorMessage("Все поля должны быть заполнены!");
+        UIManager::showErrorMessage("All fields must be filled!");
         return false;
     }
 
-    // Пытаемся аутентифицировать пользователя
+    // Authenticate user
     loggedInUser = userManager_.authenticate(username, simpleHash(password));
 
     if (loggedInUser) {
-        UIManager::showSuccessMessage("Авторизация успешна!");
+        UIManager::showSuccessMessage("Authorization successful!");
         return true;
     }
     else {
-        UIManager::showErrorMessage("Неверное имя пользователя или пароль!");
+        UIManager::showErrorMessage("Invalid username or password!");
         return false;
     }
 }
 
 std::string AuthManager::getValidUsername() {
     while (true) {
-        std::string username = UIManager::getInputLine("Введите имя пользователя (3-20 символов, только буквы/цифры/_): ");
+        std::string username = UIManager::getInputLine("Enter username (3-20 characters, only letters/digits/_): ");
 
         if (!isValidUsername(username)) {
-            UIManager::showErrorMessage("Неверный формат имени пользователя!");
-            std::cout << " - Должно быть от 3 до 20 символов\n";
-            std::cout << " - Только буквы, цифры и символ _\n";
+            UIManager::showErrorMessage("Invalid username format!");
+            std::cout << " - Must be 3 to 20 characters\n";
+            std::cout << " - Only letters, digits and _\n";
             continue;
         }
 
         if (userManager_.getUserByUsername(username)) {
-            UIManager::showErrorMessage("Имя пользователя уже занято!");
+            UIManager::showErrorMessage("Username already taken!");
         }
         else {
             return username;
@@ -82,10 +82,10 @@ std::string AuthManager::getValidUsername() {
 
 std::string AuthManager::getValidFullName() {
     while (true) {
-        std::string fullName = UIManager::getInputLine("Введите полное имя (не может быть пустым): ");
+        std::string fullName = UIManager::getInputLine("Enter full name (cannot be empty): ");
 
         if (fullName.empty()) {
-            UIManager::showErrorMessage("Полное имя не может быть пустым!");
+            UIManager::showErrorMessage("Full name cannot be empty!");
         }
         else {
             return fullName;
@@ -95,10 +95,10 @@ std::string AuthManager::getValidFullName() {
 
 std::string AuthManager::getValidPassword() {
     while (true) {
-        std::string password = UIManager::getInputLine("Введите пароль (минимум 6 символов): ");
+        std::string password = UIManager::getInputLine("Enter password (minimum 6 characters): ");
 
         if (!isValidPassword(password)) {
-            UIManager::showErrorMessage("Пароль слишком короткий! Минимум 6 символов.");
+            UIManager::showErrorMessage("Password too short! Minimum 6 characters.");
         }
         else {
             return password;
@@ -107,6 +107,6 @@ std::string AuthManager::getValidPassword() {
 }
 
 bool AuthManager::confirmPassword(const std::string& password) {
-    std::string passwordConfirm = UIManager::getInputLine("Подтвердите пароль: ");
+    std::string passwordConfirm = UIManager::getInputLine("Confirm password: ");
     return password == passwordConfirm;
 }

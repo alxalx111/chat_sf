@@ -1,4 +1,4 @@
-﻿#include "../../include/core/Config.h"
+#include "../../include/core/Config.h"
 #include <fstream>
 #include <sstream>
 #include <algorithm>
@@ -9,7 +9,7 @@ Config::Config(const std::string& dataPath) : dataPath(dataPath) {
 }
 
 void Config::loadDefaults() {
-    // Устанавливаем значения по умолчанию
+    // Set default values
     settings["storage_type"] = "file";
     settings["connection_string"] = "users.dat";
     settings["chat_server_type"] = "file";
@@ -17,29 +17,29 @@ void Config::loadDefaults() {
 }
 
 std::string Config::prependDataPath(const std::string& path) const {
-    // Если путь уже абсолютный или начинается с dataPath, не изменяем его
+    // If path is already absolute or starts with dataPath, return as is
     if (path.empty() || dataPath.empty()) {
         return path;
     }
 
-    // Проверяем, является ли путь абсолютным
+    // Check if path is absolute
 #ifdef _WIN32
     if (path.length() >= 2 && path[1] == ':') {
-        return path; // Абсолютный путь Windows (C:\...)
+        return path; // Absolute Windows path (C:\...)
     }
 #else
     if (!path.empty() && path[0] == '/') {
-        return path; // Абсолютный путь Linux/Mac
+        return path; // Absolute Linux/Mac path
     }
 #endif
 
-    // Проверяем, начинается ли путь уже с dataPath
+    // Check if path already starts with dataPath
     std::string dataPathWithSlash = dataPath + "/";
     if (path.find(dataPathWithSlash) == 0) {
         return path;
     }
 
-    // Добавляем dataPath к относительному пути
+    // Prepend dataPath to relative path
     return dataPath + "/" + path;
 }
 
@@ -48,24 +48,24 @@ bool Config::loadFromFile(const std::string& filename) {
     std::ifstream file(fullFilename);
 
     if (!file.is_open()) {
-        std::cout << "Конфигурационный файл " << fullFilename << " не найден. Используются значения по умолчанию.\n\n";
+        std::cout << "Configuration file " << fullFilename << " not found. Using default values.\n\n";
         return false;
     }
 
     std::string line;
     while (std::getline(file, line)) {
-        // Пропускаем пустые строки и комментарии
+        // Skip empty lines and comments
         if (line.empty() || line[0] == '#') {
             continue;
         }
 
-        // Разделяем строку на ключ и значение
+        // Split line into key and value
         size_t pos = line.find('=');
         if (pos != std::string::npos) {
             std::string key = line.substr(0, pos);
             std::string value = line.substr(pos + 1);
 
-            // Удаляем пробелы вокруг ключа и значения
+            // Remove spaces around key and value
             key.erase(0, key.find_first_not_of(" \t"));
             key.erase(key.find_last_not_of(" \t") + 1);
             value.erase(0, value.find_first_not_of(" \t"));
@@ -76,7 +76,7 @@ bool Config::loadFromFile(const std::string& filename) {
     }
 
     file.close();
-    std::cout << "Конфигурация загружена из файла: " << fullFilename << "\n\n";
+    std::cout << "Configuration loaded from file: " << fullFilename << "\n\n";
     return true;
 }
 
@@ -119,10 +119,10 @@ std::string Config::getConnectionString() const {
     std::string connectionString = getString("connection_string", "users.dat");
     std::string storageType = getStorageType();
 
-    // Добавляем dataPath только для файлового хранилища
+    // Add dataPath only for file storage
     if (storageType == "file") {
-        // ВАЖНО: prependDataPath должен применяться КАК к значению из конфига,
-        // ТАК и к значению по умолчанию
+        // IMPORTANT: prependDataPath must be applied to BOTH config value
+        // AND default value
         return prependDataPath(connectionString);
     }
     return connectionString;
@@ -136,10 +136,10 @@ std::string Config::getChatServerConnectionString() const {
     std::string connectionString = getString("chat_server_connection_string", "messages");
     std::string serverType = getChatServerType();
 
-    // Добавляем dataPath только для файлового чат-сервера
+    // Add dataPath only for file chat server
     if (serverType == "file") {
-        // ВАЖНО: prependDataPath должен применяться КАК к значению из конфига,
-        // ТАК и к значению по умолчанию
+        // IMPORTANT: prependDataPath must be applied to BOTH config value
+        // AND default value
         return prependDataPath(connectionString);
     }
     return connectionString;
